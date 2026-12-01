@@ -30,6 +30,7 @@ SUSCRIPCIONES = DATA / "push.json"
 PUBLICAS = BASE / "web" / "push.json"
 SITIO = "https://shouter4.github.io/pokemon-tcg-peru/"
 SIN_VENTANA = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+AVISOS_ACTIVOS = False  # apagado: no manda avisos ni al celular ni a la PC
 
 
 def _b64url(b):
@@ -147,6 +148,9 @@ def _windows(titulo, cuerpo, url):
 def enviar(titulo, cuerpo, url=None, windows=True, etiqueta=None, respaldo_pc=True):
     """Aviso a cada celular suscrito; con windows=True también en la PC, y si ningún celular lo
     recibió, en la PC salvo respaldo_pc=False. Devuelve cuántos celulares lo recibieron."""
+    if not AVISOS_ACTIVOS:
+        log.info("Aviso apagado, no enviado: %s", titulo)
+        return 0
     from pywebpush import WebPushException, webpush
 
     log.info("Aviso: %s — %s", titulo, cuerpo)

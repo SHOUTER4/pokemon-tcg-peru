@@ -19,8 +19,9 @@ import cartas
 import subastas
 from scanner import abrir_db, log, normalizar, session
 
-MASTERSET_CATALOGO = "https://www.masterset.pe/catalog"
-MASTERSET_BUSCAR = "https://www.masterset.pe/api/catalog/paginate"
+# Sin "www": MasterSet redirige (301) y un POST redirigido llega como GET → error 405.
+MASTERSET_CATALOGO = "https://masterset.pe/catalog"
+MASTERSET_BUSCAR = "https://masterset.pe/api/catalog/paginate"
 LINEA = {"ja": "Pokemon Japan"}   # el resto de idiomas se compara con la carta en inglés
 
 
