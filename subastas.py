@@ -5,8 +5,7 @@ cierre y la puja actual los anotas tú en la app. La app guarda el valor de la c
 en TCGplayer para decirte hasta cuánto conviene pujar, y programa avisos en Windows
 (tareas "TCG Subasta …" que muestran recordatorio.py con sonido, sin consola) aunque la app esté cerrada.
 
-Cada cambio se publica (sin tu máximo) en subastas.json de la rama "subastas" del
-repositorio, que la versión web lee al abrirse y cada 2 minutos.
+Las subastas son privadas: no se publican en la web (ver PUBLICAR_WEB).
 """
 import base64
 import datetime as dt
@@ -27,7 +26,8 @@ RE_TCG = re.compile(r"tcgplayer\.com/(?:[a-z-]+/)?product/(\d+)", re.I)
 AVISOS = (60, 30, 10, 3)        # minutos antes del cierre que se pueden elegir
 TOPE = 0.8                      # pujar hasta 80% del mercado sigue siendo buena compra
 PREFIJO_TAREA = "TCG Subasta"
-RAMA_WEB = "subastas"           # rama de GitHub con subastas.json, que lee la versión web
+PUBLICAR_WEB = False            # el repositorio es público: publicar mostraría tus pujas a cualquiera
+RAMA_WEB = "subastas"           # rama de GitHub donde se publicaría subastas.json
 CAMPOS_PUBLICOS = ("id", "titulo", "url", "cierre", "puja_actual", "pujas", "resultado", "tcg_nombre",
                    "tcg_set", "tcg_url", "mercado_usd", "mercado_pen", "imagen",
                    "ms_precio", "ms_url", "ms_ofertas", "ms_detalle", "lote")  # nunca mi_maximo
@@ -362,7 +362,7 @@ def _subir(contenido):
 def publicar(prefs, esperar=False):
     """Publica las subastas para la versión web (en segundo plano). Usa el gh CLI con tu sesión
     de GitHub; si no está, no hace nada. En GitHub Actions no corre."""
-    if os.environ.get("GITHUB_ACTIONS") or not shutil.which("gh"):
+    if not PUBLICAR_WEB or os.environ.get("GITHUB_ACTIONS") or not shutil.which("gh"):
         return
     contenido = json.dumps({"actualizado": dt.datetime.now().isoformat(timespec="seconds"),
                             "subastas": publicas(prefs)}, ensure_ascii=False, indent=1)

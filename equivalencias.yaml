@@ -19,7 +19,7 @@ sets:
   - {nombre: "Black Bolt",             alias: [black bolt, rayo negro]}
   - {nombre: "Destined Rivals",        alias: [destined rivals, rivales predestinados]}
   - {nombre: "Journey Together",       alias: [journey together, aventuras compartidas]}
-  - {nombre: "Prismatic Evolutions",   alias: [prismatic evolution, evoluciones prismaticas]}
+  - {nombre: "Prismatic Evolutions",   alias: [prismatic evolution, prismatic evolutions, evoluciones prismaticas]}
   - {nombre: "Surging Sparks",         alias: [surging sparks, chispas fulgurantes]}
   - {nombre: "Stellar Crown",          alias: [stellar crown, corona astral]}
   - {nombre: "Shrouded Fable",         alias: [shrouded fable, fabula sombria]}

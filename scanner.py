@@ -584,11 +584,12 @@ def guardar_prefs(prefs):
 # --------------------------------------------------------------------------
 
 TIPOS = [  # el orden importa: gana el primer patrón que coincide
-    ("mini_tin_display", "Display de Mini Tins", r"mini tins? display|display de mini"),
+    ("mini_tin_display", "Display de Mini Tins", r"mini tins? (display|box)|display de mini"),
     ("etb", "Elite Trainer Box", r"elite trainer|\betb\b|entrenador elite"),
     ("bundle", "Booster Bundle", r"\bbundle\b|paquete de sobres"),
     ("display", "Booster Box / Display", r"booster box|booster display|display box|\bdisplay\b|caja de sobres|caja de refuerzos"),
     ("build_battle", "Build & Battle", r"build (and |y )?battle"),
+    ("ultra_premium", "Ultra Premium Collection", r"ultra premium|\bupc\b"),
     ("super_premium", "Super Premium Collection", r"super premium"),
     ("premium", "Premium Collection", r"premium collection|coleccion premium|premiun"),
     ("poster", "Poster Collection", r"\bposter\b"),
@@ -633,7 +634,26 @@ def gradeada(nombre):
 
 RE_CAJA = re.compile(r"caja completa|\b\d{2,} unidades|\bcaja en\b|booster caja|\bdisplay\b|\b36 ct\b")
 RE_POKEMON = re.compile(r"\b((?:mega )?[a-z]+) (?:ex|v|vmax|vstar|gx)\b")
+RE_MEGA = re.compile(r"\b(mega (?!evolution|evolucion)[a-z]+)\b")  # "Mega Gardevoir" sin "ex"
 NO_POKEMON = {"pokemon", "tcg", "box", "and", "de", "del", "the", "deck", "collection"}
+# Colecciones que salen en dos versiones y solo se distinguen por el Pokémon del nombre.
+RE_VARIANTE = re.compile(r"\b(espeon|umbreon|ditto|lucario|exeggutor)\b")
+# Contenido al azar o mezclado: no es el mismo producto en dos tiendas.
+RE_MIXTO = re.compile(r"\b(pack|sobres?) sorpresa\b|\bmystery\b|\bmisterios[oa]s?\b|\brepack\b|\blote\b")
+# Varias unidades del mismo producto: "x3", "3un", "6 unidades", "pack de 6", "tripack".
+RE_CANTIDAD = re.compile(r"\bx ?([2-9]|\d\d)\b|\b([2-9]|\d\d) ?(?:x|un|und|uds|unds|unidades)\b|\b(?:pack|set) de ([2-9]|\d\d)\b")
+# En sobres y blisters "3 sobres" o "3 pack" es la cantidad (en una ETB o bundle es su contenido).
+RE_SOBRES = re.compile(r"\b([2-9]|\d\d) ?(?:sobres|boosters|packs?)\b")
+IDIOMA_ASIATICO = {"jp": "japonés", "zh": "chino", "ko": "coreano"}
+SETS_GENERICOS = {"Scarlet & Violet", "Mega Evolution"}
+
+
+def cantidad_de(n, tipo):
+    """Cuántas unidades trae la publicación, según el nombre normalizado. 1 si no lo dice."""
+    if re.search(r"\btri ?pack\b", n):
+        return 3
+    m = RE_CANTIDAD.search(n) or (RE_SOBRES.search(n) if tipo in ("sobre", "sleeved", "blister") else None)
+    return int(next(g for g in m.groups() if g)) if m else 1
 
 
 def normalizar(s):
@@ -661,7 +681,7 @@ def idioma_de(nombre):
 def grupo_de(nombre, sets):
     """Devuelve (clave, título legible) o (None, None) si no se puede agrupar con confianza."""
     n = f" {normalizar(nombre)} "
-    if gradeada(nombre):  # una carta gradeada no se compara con producto sellado
+    if gradeada(nombre) or RE_MIXTO.search(n):  # una carta gradeada no se compara con producto sellado
         return None, None
     set_nombre = next((nom for nom, alias in sets if any(f" {a} " in n for a in alias)), None)
     tipo = next(((k, t) for k, t, patron in TIPOS if re.search(patron, n)), None)
@@ -675,7 +695,15 @@ def grupo_de(nombre, sets):
             tipo = next((k, t) for k, t, _ in TIPOS if k == "mini_tin_display")
         elif tipo[0] in ("tin", "sleeved", "blister"):
             return None, None
+    # Un display trae unidades por definición; en el resto, "x3" es otro producto que la unidad.
+    unidades = 1
+    if tipo[0] not in ("display", "mini_tin_display"):
+        unidades = cantidad_de(n, tipo[0])
+        if unidades == 1 and RE_CAJA.search(n):  # es una caja, pero no dice de cuántas
+            return None, None
     m = RE_POKEMON.search(n)
+    if not m and tipo[0] not in TIPOS_DE_SET:
+        m = RE_MEGA.search(n)
     pokemon = m.group(1) if m and m.group(1).split()[-1] not in NO_POKEMON else ""
     if tipo[0] in TIPOS_DE_SET and not set_nombre:
         return None, None
@@ -683,11 +711,19 @@ def grupo_de(nombre, sets):
         return None, None
     if tipo[0] == "box" and not pokemon:  # "caja" sola es demasiado genérico
         return None, None
-    asia = idioma_de(nombre) in ("jp", "zh", "ko")
-    clave = "|".join([normalizar(set_nombre or ""), tipo[0], pokemon, "asia" if asia else "occ"])
-    partes = [set_nombre, tipo[1], f"{pokemon.title()} ex" if pokemon else None,
-              "versión asiática" if asia else None]
-    return clave, " · ".join(p for p in partes if p)
+    idioma = idioma_de(nombre)
+    asiatico = IDIOMA_ASIATICO.get(idioma)
+    # En Asia los sets tienen nombres propios: "Scarlet & Violet" solo es el prefijo de la serie.
+    if asiatico and set_nombre in SETS_GENERICOS and tipo[0] in TIPOS_DE_SET:
+        return None, None
+    v = None if pokemon or tipo[0] in TIPOS_DE_SET else RE_VARIANTE.search(n)
+    variante = v.group(1) if v else ""
+    partes_clave = [normalizar(set_nombre or ""), tipo[0], pokemon or variante, idioma if asiatico else "occ"]
+    if unidades > 1:
+        partes_clave.append(f"x{unidades}")
+    partes = [set_nombre, tipo[1], f"{pokemon.title()} ex" if pokemon else variante.title(),
+              asiatico, f"{unidades} unidades" if unidades > 1 else None]
+    return "|".join(partes_clave), " · ".join(p for p in partes if p)
 
 
 # --------------------------------------------------------------------------
@@ -771,17 +807,10 @@ def pagina_ui(datos, modo):
 
 
 def datos_publicos(datos):
-    """Copia de los datos sin lo personal (favoritos, subastas, precios objetivo) para la web.
-    Las subastas las lee la página en vivo desde la rama "subastas" del repositorio ("repo")."""
-    prefs = datos["prefs"]
-    try:   # llaves PÚBLICAS para suscribirse a los avisos (las privadas solo están en la PC)
-        push = json.loads((BASE / "web" / "push.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        push = None
-    return {**datos, "telegram": False, "subastas": [], "repo": os.environ.get("GITHUB_REPOSITORY"), "push": push,
-            "cartas": [{**c, "objetivo": None} for c in datos["cartas"]],
-            "prefs": {"vigilar": prefs.get("vigilar", []), "favoritos": {}, "pausadas": [],
-                      "cartas": {}, "subastas": {}}}
+    """Copia de los datos para la web pública: solo catálogo y comparaciones. Nada del dueño
+    (lista de vigilancia, cartas que sigue, subastas, favoritos, precios objetivo)."""
+    return {**datos, "telegram": False, "subastas": [], "cartas": [], "repo": None, "push": None,
+            "prefs": {"vigilar": [], "favoritos": {}, "pausadas": [], "cartas": {}, "subastas": {}}}
 
 
 def generar_reporte(db, ts, web=None):

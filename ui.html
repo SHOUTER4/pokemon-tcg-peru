@@ -363,11 +363,10 @@ footer { color: var(--muted); font-size: 13px; padding: 24px 16px 40px; border-t
   <div class="wrap head">
     <div class="brand">
       <svg class="ball" viewBox="0 0 36 36" aria-hidden="true">
-        <circle cx="18" cy="18" r="16" fill="#e5484d"/>
-        <path d="M2 18a16 16 0 0 0 32 0z" fill="#ffffff"/>
-        <circle cx="18" cy="18" r="16" fill="none" stroke="#1f2937" stroke-width="2.5"/>
-        <path d="M2 18h32" stroke="#1f2937" stroke-width="2.5"/>
-        <circle cx="18" cy="18" r="5" fill="#ffffff" stroke="#1f2937" stroke-width="2.5"/>
+        <rect width="36" height="36" rx="8" fill="#1e40af"/>
+        <rect x="7" y="7" width="15" height="21" rx="3" fill="#93b4fd" stroke="#0b1020" stroke-width="1.5"/>
+        <rect x="14" y="9" width="16" height="22" rx="3" fill="#ffffff" stroke="#0b1020" stroke-width="1.5"/>
+        <text x="22" y="24" text-anchor="middle" font-size="11" font-weight="700" fill="#1e40af">S/</text>
       </svg>
       <div>
         <h1>Pokémon TCG en tiendas de Perú</h1>
@@ -535,7 +534,7 @@ footer { color: var(--muted); font-size: 13px; padding: 24px 16px 40px; border-t
   <section class="view" data-view="catalogo" aria-labelledby="t-catalogo" hidden>
     <div>
       <h2 id="t-catalogo" tabindex="-1">Catálogo completo</h2>
-      <p class="lead">Toca un producto para ver su historial de precio, compararlo con otras tiendas o guardarlo en favoritos.</p>
+      <p class="lead" id="cat-lead">Toca un producto para ver su historial de precio, compararlo con otras tiendas o guardarlo en favoritos.</p>
     </div>
     <div>
       <div class="toolbar">
@@ -598,7 +597,8 @@ footer { color: var(--muted); font-size: 13px; padding: 24px 16px 40px; border-t
     </div>
   </section>
 </main>
-<footer class="wrap" id="foot">Precios en soles tal como aparecen en cada tienda. Confírmalos antes de comprar.</footer>
+<footer class="wrap" id="foot">Precios en soles tal como aparecen en cada tienda. Confírmalos antes de comprar.<br>
+  Proyecto personal sin fines de lucro, no afiliado ni respaldado por The Pokémon Company, Nintendo ni las tiendas. Pokémon es marca de sus dueños.</footer>
 
 <dialog id="dlg" aria-labelledby="dlg-title"></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
@@ -659,7 +659,7 @@ const ORDEN = Object.keys(TIPOS);
 const IDIOMA = { es: 'Español', en: 'Inglés', jp: 'Japonés', zh: 'Chino', ko: 'Coreano', '?': 'Idioma sin indicar' };
 const TIPO_PRODUCTO = {
   etb: 'Elite Trainer Box', bundle: 'Booster Bundle', display: 'Booster Box / Display', mini_tin_display: 'Display de Mini Tins',
-  build_battle: 'Build & Battle', super_premium: 'Super Premium', premium: 'Premium Collection', poster: 'Poster Collection',
+  build_battle: 'Build & Battle', ultra_premium: 'Ultra Premium', super_premium: 'Super Premium',premium: 'Premium Collection', poster: 'Poster Collection',
   binder: 'Binder Collection', surprise: 'Surprise Box', pin: 'Pin Collection', sticker: 'Tech Sticker', illustration: 'Illustration Collection',
   mini_tin: 'Mini Tin', tin: 'Tin / Lata', blister: 'Blister', deck: 'Mazo', sleeved: 'Sleeved Booster', box: 'Caja / Colección', sobre: 'Sobre / Booster',
 };
@@ -864,7 +864,13 @@ function comparaciones(idioma = 'todos') {
 const VISTAS = [
   ['resumen', 'Resumen', 'home'], ['comprar', 'Dónde comprar', 'scale'], ['cartas', 'Cartas', 'layers'], ['subastas', 'Subastas', 'gavel'], ['catalogo', 'Catálogo', 'grid'],
   ['favoritos', 'Favoritos', 'star'], ['ajustes', 'Ajustes', 'gear'],
-].filter(([id]) => !WEB || id !== 'ajustes');  // la web pública no tiene datos personales
+].filter(([id]) => !WEB || ['resumen', 'comprar', 'catalogo', 'favoritos'].includes(id));  // nada del dueño
+if (WEB) {  // la web pública no muestra la lista de vigilancia del dueño
+  $('#sec-lista').hidden = true;
+  $('#f-vig').closest('label').hidden = true;
+  $('#t-resumen + .lead').textContent = 'Lo importante del último escaneo: qué cambió y dónde conviene comprar.';
+  $('#cat-lead').textContent = 'Toca un producto para compararlo con otras tiendas o guardarlo en favoritos.';
+}
 function renderCabecera() {
   const okT = D.tiendas.filter(t => t.ok).length;
   $('#sub').textContent = D.ts ? `Último escaneo: ${fechaLarga(D.ts)} · ${D.productos.length} productos · ${okT} tiendas OK` : 'Todavía no hay escaneos';
@@ -996,7 +1002,7 @@ function renderResumen() {
     kpi('Nuevos', cuenta('nuevo'), 'plus', 'pos'),
     kpi('Bajaron de precio', cuenta('bajó'), 'down', 'pos'),
     kpi('Comparables', comps.length, 'scale', '', '#comprar'),
-    kpi('Tiendas OK', `${okT}/${totT}`, 'store', okT < totT ? 'neg' : '', '#ajustes'),
+    kpi('Tiendas OK', `${okT}/${totT}`, 'store', okT < totT ? 'neg' : '', WEB ? '' : '#ajustes'),
   ].join('');
   renderCambios();
 
@@ -1125,6 +1131,7 @@ function renderFavoritos() {
   const ids = Object.keys(PREFS.favoritos);
   $('#fav-lead').textContent = APP
     ? 'Pon un precio objetivo y cada escaneo te avisará (aquí y por Telegram, si lo configuras) cuando lo encuentre a ese precio o menos.'
+    : WEB ? 'Tus favoritos quedan solo en este navegador. La web no envía avisos: aquí se marcan los que lleguen a tu precio.'
     : 'En el reporte guardado los favoritos solo quedan en este navegador. Abre la app para recibir avisos.';
   if (!ids.length) {
     $('#fav-list').innerHTML = `<div class="empty">${icon('star')}<strong>Todavía no tienes favoritos</strong>Abre cualquier producto y toca la estrella para seguir su precio.</div>`;
@@ -1147,7 +1154,7 @@ function renderFavoritos() {
         <div class="meta"><span>${esc(p.tienda)}</span><b class="num" style="color:var(--fg)">${soles(p.precio)}</b>${estado}
           ${otros.length ? `<button type="button" class="linkish" style="font-size:13px;color:var(--pos)" data-open="${esc(otros[0].id)}">Más barato en ${esc(otros[0].tienda)}: ${soles(otros[0].precio)}</button>` : ''}</div></div>
       <form class="target" data-target="${esc(id)}">
-        <label>Avísame si baja de (S/)<input type="number" min="1" step="0.1" inputmode="decimal" value="${f.objetivo ?? ''}" placeholder="Ej.: ${p.precio ? Math.floor(p.precio * 0.9) : 100}"></label>
+        <label>${WEB ? 'Márcalo si baja de' : 'Avísame si baja de'} (S/)<input type="number" min="1" step="0.1" inputmode="decimal" value="${f.objetivo ?? ''}" placeholder="Ej.: ${p.precio ? Math.floor(p.precio * 0.9) : 100}"></label>
         <button class="btn small" type="submit">Guardar</button>
         <button class="icon-btn" type="button" data-unfav="${esc(id)}" aria-label="Quitar de favoritos" title="Quitar de favoritos">${icon('close')}</button>
       </form></li>`;
@@ -1158,7 +1165,7 @@ $('#fav-list').addEventListener('submit', async e => {
   e.preventDefault();
   const id = f.dataset.target, v = parseFloat(f.querySelector('input').value);
   const favs = { ...PREFS.favoritos, [id]: { ...PREFS.favoritos[id], objetivo: v > 0 ? v : null } };
-  await guardarPrefs({ favoritos: favs }, v > 0 ? `Te avisaremos cuando baje de ${soles(v)}` : 'Precio objetivo quitado');
+  await guardarPrefs({ favoritos: favs }, v > 0 ? (WEB ? `Se marcará cuando baje de ${soles(v)}` : `Te avisaremos cuando baje de ${soles(v)}`) : 'Precio objetivo quitado');
   renderTodo();
 });
 document.addEventListener('click', async e => {
@@ -1685,7 +1692,7 @@ async function abrirProducto(id) {
           <span class="num">${soles(o.precio)} ${dif != null && Math.abs(dif) >= 0.5 ? tag(dif < 0 ? 'pos' : 'mut', null, `${dif < 0 ? '−' : '+'}${soles(Math.abs(dif))}`) : ''}</span>
           <a class="go" style="display:inline-grid;place-items:center;width:36px;height:36px;color:var(--primary)" href="${esc(o.url)}" target="_blank" rel="noopener" aria-label="Ir a ${esc(o.tienda)}">${icon('ext')}</a></li>`;
       }).join('')}</ul></div>` : ''}
-      <div><h3>Historial de precio</h3><div id="dlg-chart">${APP ? '<p class="hint" style="margin:0">Cargando…</p>' : '<p class="hint" style="margin:0">El historial está disponible en la app.</p>'}</div></div>
+      ${WEB ? '' : `<div><h3>Historial de precio</h3><div id="dlg-chart">${APP ? '<p class="hint" style="margin:0">Cargando…</p>' : '<p class="hint" style="margin:0">El historial está disponible en la app.</p>'}</div></div>`}
     </div></div>`;
   dlg.showModal();
   if (APP) {

@@ -49,12 +49,6 @@ mientras la usas. Solo es accesible desde tu PC.
 - **Buscar una carta**: escribe nombre y número (`Dhelmise 091/084`) y el idioma, y ves su precio
   en MasterSet y en esas tiendas frente a TCGplayer, con la más barata y el veredicto. En la app
   responde al instante (`buscador.py`).
-- **Desde la web (buzón de GitHub)**: la web no puede escribir en el repositorio, así que al buscar,
-  seguir una carta (link de MasterSet) o dejar de seguirla abre un issue ya escrito
-  (`Buscar: …`, `Seguir: …`, `Dejar: …`). Le das *Create* y el workflow `buzon.yml` lo procesa con
-  `buzon.py`: responde en el issue, lo cierra y deja la búsqueda en la rama `busquedas` (la web la
-  muestra en 1–2 min) o cambia la lista `cartas:` de `tiendas.yaml` y lanza el escaneo. Solo se
-  atienden issues del dueño del repositorio; los issues son públicos, como el repositorio.
 - **Subastas**: anota el link de una subasta (Facebook, grupos…), la hora de cierre, la puja
   actual y tu máximo, y elige la carta en TCGplayer con el buscador. La app muestra la cuenta
   regresiva, hasta cuánto conviene pujar (80% del valor de mercado) y si ya pasaron tu máximo.
@@ -105,12 +99,9 @@ El primer escaneo de cada tienda solo crea la base; los cambios aparecen desde e
 publica la página en GitHub Pages. Para escanear al momento: pestaña **Actions** del repositorio →
 *Escaneo diario* → **Run workflow**.
 
-- La página es pública y **no lleva datos personales**: sin ajustes, precios objetivo ni tu máximo
-  en subastas (`scanner.py --web` usa `datos_publicos`). Los favoritos que marques ahí quedan solo en tu navegador.
-- **Subastas en la web**: cada vez que guardas una subasta o anotas una puja en la app, se publica
-  `subastas.json` (sin tu máximo ni avisos) en la rama `subastas` usando tu sesión del `gh` CLI. La página
-  lo lee al abrirse y cada 2 minutos, con la cuenta regresiva y el historial de pujas. Las pujas de
-  Facebook se leen solas desde la PC (ver *Subastas de Facebook sin Claude*).
+- La página es pública y muestra solo **Resumen, Dónde comprar, Catálogo y Favoritos** (los favoritos
+  quedan en el navegador de cada visitante). No lleva nada del dueño: lista de vigilancia, cartas que
+  sigue, subastas ni precios objetivo (`scanner.py --web` usa `datos_publicos`).
 - **Instalable en el celular (PWA)**: ábrela en Chrome (Android) → menú → *Instalar app*, o en
   Safari (iPhone) → Compartir → *Agregar a inicio*. No es un APK. Los archivos están en `web/`
   (manifest, `sw.js`, íconos) y `scanner.py --web` los copia junto a `index.html`.
@@ -132,13 +123,9 @@ de alguna carta (varias subidas de la misma pasada llegan en un solo aviso), fal
 Nada de esto abre ventanas de consola: todo corre con `pythonw` y `CREATE_NO_WINDOW`.
 Si la sesión vence, avisa para volver a correr el `.bat`. Log: `data/escaneo.log`.
 
-**Avisos al celular** (`notificar.py`, Web Push): en la web instalada, sección Subastas →
-*Activar avisos* → *Confirmar en GitHub*. El celular manda su suscripción **cifrada** (RSA-OAEP +
-AES-GCM; solo la PC la descifra) en un issue `Avisos: …`; la tarea la guarda en `data/push.json`,
-cierra el issue y manda un aviso de prueba. Las llaves privadas (`data/vapid_privada.pem`,
-`data/buzon_privada.pem`) no salen de la PC; las públicas están en `web/push.json`
-(`python notificar.py --claves` las crea). Sin celular suscrito, los avisos salen en Windows.
-Los avisos los manda la PC: tiene que estar prendida.
+**Avisos**: las subastas solo se ven en la app de la PC y no se publican en la web. Un celular que ya
+estaba suscrito (`data/push.json`) puede seguir recibiendo avisos; la web ya no ofrece suscribir otros.
+
 - Sigue las cartas listadas en `cartas:` de `tiendas.yaml`.
 - El historial de precios vive en la rama `datos` (un solo commit con `tcg.db`).
 - `data/` y `reportes/` no se suben (ver `.gitignore`).
@@ -166,3 +153,18 @@ setx TELEGRAM_CHAT_ID "123456789"
 
 Solo se envía mensaje cuando hay cambios, un favorito llega a su precio objetivo o alguna
 tienda falla. Los productos de tu lista de vigilancia salen primero, marcados con ⭐.
+
+## Pruebas
+
+```bash
+python -m unittest test_grupos
+```
+
+## Aviso y licencia
+
+Proyecto personal sin fines de lucro. No está afiliado ni respaldado por The Pokémon Company, Nintendo,
+las tiendas ni los sitios de precios que consulta. Pokémon es marca de sus dueños. Los precios son los
+que publica cada tienda: confírmalos antes de comprar. Si representas una tienda y no quieres aparecer,
+abre un issue y se retira.
+
+Código bajo licencia [MIT](LICENSE). La licencia no cubre nombres, imágenes ni datos de terceros.
