@@ -810,6 +810,7 @@ def datos_publicos(datos):
     """Copia de los datos para la web pública: solo catálogo y comparaciones. Nada del dueño
     (lista de vigilancia, cartas que sigue, subastas, favoritos, precios objetivo)."""
     return {**datos, "telegram": False, "subastas": [], "cartas": [], "repo": None, "push": None,
+            "buscador": cargar_config().get("buscador_web") or None,
             "prefs": {"vigilar": [], "favoritos": {}, "pausadas": [], "cartas": {}, "subastas": {}}}
 
 

@@ -700,6 +700,7 @@ async function cargar() {
     try { const f = JSON.parse(localStorage.getItem('tcg-favoritos') || 'null'); if (f) PREFS.favoritos = f; } catch (_) {}
   }
   preparar();
+  if (WEB) prepararBuscadorWeb();
   renderTodo();
   if (WEB && D.repo) { cargarSubastasWeb(); setInterval(cargarSubastasWeb, 120e3); cargarBusquedasWeb(true); }
   pwa();
@@ -864,7 +865,7 @@ function comparaciones(idioma = 'todos') {
 const VISTAS = [
   ['resumen', 'Resumen', 'home'], ['comprar', 'Dónde comprar', 'scale'], ['cartas', 'Cartas', 'layers'], ['subastas', 'Subastas', 'gavel'], ['catalogo', 'Catálogo', 'grid'],
   ['favoritos', 'Favoritos', 'star'], ['ajustes', 'Ajustes', 'gear'],
-].filter(([id]) => !WEB || ['resumen', 'comprar', 'catalogo', 'favoritos'].includes(id));  // nada del dueño
+].filter(([id]) => !WEB || ['resumen', 'comprar', 'cartas', 'catalogo', 'favoritos'].includes(id));  // nada del dueño
 if (WEB) {  // la web pública no muestra la lista de vigilancia del dueño
   $('#sec-lista').hidden = true;
   $('#f-vig').closest('label').hidden = true;
@@ -1224,7 +1225,19 @@ function cartaCard(c) {
     ${hist.length ? `<details><summary>Historial de precio en MasterSet (${hist.length} registro${hist.length === 1 ? '' : 's'})</summary>${grafico(hist)}</details>` : ''}
   </article>`;
 }
+// En la web solo hay búsqueda (con el Worker de worker/buscador.js). Sin su dirección, no hay pestaña.
+function prepararBuscadorWeb() {
+  const i = VISTAS.findIndex(([id]) => id === 'cartas');
+  if (!D.buscador) { if (i >= 0) VISTAS.splice(i, 1); return; }
+  VISTAS[i][1] = 'Buscar carta';
+  $('#t-cartas').textContent = 'Buscar una carta';
+  $('#t-cartas + .lead').textContent = 'Escribe el nombre y el número de una carta: la buscamos en MasterSet, MercadoTCG, Dungeon Collector, Cartón Fino, OkamiDex y TCG House, y comparamos con el precio de mercado de TCGplayer.';
+  $('#add-carta').closest('.panel').hidden = true;
+  $('#cartas-list').parentElement.hidden = true;
+  $('#bc-hint').innerHTML = 'Tarda unos segundos. <b>Buen precio</b> hasta 85% del mercado · <b>Precio justo</b> hasta +10% · <b>Caro</b> hasta +50% · <b>Muy caro</b> más de +50%.';
+}
 function renderCartas() {
+  if (WEB) return;
   const tc = D.cartas.find(c => c.usd_pen)?.usd_pen;
   $('#cartas-hint').innerHTML = `Veredicto: <b>Buen precio</b> hasta 85% del mercado · <b>Precio justo</b> hasta +10% · <b>Caro</b> hasta +50% · <b>Muy caro</b> más de +50%.
     Comprar en TCGplayer suma envío e impuestos a Perú, así que en cartas baratas la diferencia suele no compensar.${tc ? ` Tipo de cambio: S/ ${tc.toFixed(3)} por dólar.` : ''}`;
@@ -1281,7 +1294,8 @@ function resultadoCard(v) {
 function renderBusqueda(r) {
   if (r.error) { $('#bc-res').innerHTML = `<div class="empty">${icon('alert')}<strong>No se pudo buscar «${esc(r.consulta)}»</strong>${esc(r.error)}</div>`; return; }
   const cab = `<p class="bc-head">${esc(r.consulta)} · ${esc(IDIOMA_CARTA[r.idioma] || r.idioma)}${r.ts ? ` · buscada ${fechaCorta(r.ts)}` : ''}${r.versiones.length > 1 ? ` · ${r.versiones.length} versiones` : ''}</p>`;
-  $('#bc-res').innerHTML = cab + r.versiones.map(resultadoCard).join('');
+  const caidas = r.fallidas?.length ? `<p class="hint">${icon('alert')} No respondieron: ${esc(r.fallidas.join(', '))}. Puede haber ofertas que no aparecen.</p>` : '';
+  $('#bc-res').innerHTML = cab + caidas + r.versiones.map(resultadoCard).join('');
 }
 let BUSQ_ESPERA = null, BUSQ_T = null;
 async function cargarBusquedasWeb(primera) {
@@ -1312,8 +1326,9 @@ $('#buscar-carta').addEventListener('submit', async e => {
     return;
   }
   btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span>Buscando…';
-  try { renderBusqueda(await api(`/api/buscar-carta?q=${encodeURIComponent(q)}&idioma=${idioma}`)); }
-  catch (err) { toast(err.message); }
+  const ruta = `${WEB ? D.buscador : '/api/buscar-carta'}?q=${encodeURIComponent(q)}&idioma=${idioma}`;
+  try { renderBusqueda(await api(ruta)); }
+  catch (err) { toast(WEB && err instanceof TypeError ? 'El buscador no responde. Intenta más tarde.' : err.message); }
   btn.disabled = false; btn.textContent = 'Buscar';
 });
 $('#bc-res').addEventListener('click', async e => {

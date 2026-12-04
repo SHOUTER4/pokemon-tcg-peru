@@ -189,6 +189,10 @@ cartas:
 # Tiendas donde se busca cada carta seguida, para comparar con MasterSet. La carta se
 # reconoce por nombre + número (y total del set, e idioma cuando la tienda lo indica).
 # Tipos: woocommerce (API pública), mercadotcg y dungeon (APIs de búsqueda de esas webs).
+# Dirección del buscador de cartas de la web (Cloudflare Worker de la carpeta worker/).
+# Vacío: la web no muestra la pestaña "Buscar carta".
+buscador_web: "https://tcg-peru-buscador.hatotcg.workers.dev/"
+
 tiendas_cartas:
   - {nombre: MercadoTCG, tipo: mercadotcg, url: https://mercadotcg.pe}
   - {nombre: Dungeon Collector, tipo: dungeon, url: https://dungeoncollector.pe}

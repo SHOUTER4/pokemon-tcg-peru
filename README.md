@@ -99,12 +99,26 @@ El primer escaneo de cada tienda solo crea la base; los cambios aparecen desde e
 publica la página en GitHub Pages. Para escanear al momento: pestaña **Actions** del repositorio →
 *Escaneo diario* → **Run workflow**.
 
-- La página es pública y muestra solo **Resumen, Dónde comprar, Catálogo y Favoritos** (los favoritos
+- La página es pública y muestra solo **Resumen, Dónde comprar, Buscar carta, Catálogo y Favoritos** (los favoritos
   quedan en el navegador de cada visitante). No lleva nada del dueño: lista de vigilancia, cartas que
   sigue, subastas ni precios objetivo (`scanner.py --web` usa `datos_publicos`).
 - **Instalable en el celular (PWA)**: ábrela en Chrome (Android) → menú → *Instalar app*, o en
   Safari (iPhone) → Compartir → *Agregar a inicio*. No es un APK. Los archivos están en `web/`
   (manifest, `sw.js`, íconos) y `scanner.py --web` los copia junto a `index.html`.
+
+## Buscador de cartas en la web (Cloudflare)
+
+La web es estática, así que la búsqueda de cartas la hace un Worker de Cloudflare (`worker/buscador.js`,
+la misma lógica que `buscador.py`). Para publicarlo:
+
+1. Crea una cuenta gratis en Cloudflare.
+2. En **Workers & Pages** crea un Worker llamado `tcg-peru-buscador`.
+3. Abre su editor, reemplaza el código por el de `worker/buscador.js` y publícalo.
+4. Pega su dirección (`https://tcg-peru-buscador.<tu-subdominio>.workers.dev/`) en `buscador_web` de
+   `tiendas.yaml` y sube el cambio. Con `buscador_web` vacío la web no muestra la pestaña.
+
+Solo responde a la web del proyecto (lista `ORIGENES`); eso evita que otras páginas lo usen, pero no
+que alguien lo llame con un programa.
 
 ## Subastas de Facebook sin Claude
 
@@ -157,7 +171,7 @@ tienda falla. Los productos de tu lista de vigilancia salen primero, marcados co
 ## Pruebas
 
 ```bash
-python -m unittest test_grupos
+python -m unittest test_grupos test_buscador
 ```
 
 ## Aviso y licencia
